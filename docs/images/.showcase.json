@@ -1,0 +1,81 @@
+{
+ "config_sha256": "06c33ba1e49aafdf8cd56813a9b1ac3c193bba6dc7d026f9adc9e6a12b142214",
+ "fingerprint": "1b2d183c769b338902b21956dcdf248fd68faf0ac1763e346b28bf3cc1c639f2",
+ "inputs": {
+  "description": "Self-hosted QR code generator with customizable SVG designs, PNG export, dynamic destinations, and optional YOURLS integration.",
+  "icon_sha256": null,
+  "language": "TypeScript",
+  "license": "MIT",
+  "override_sha256": null,
+  "owner": "CompleteTech-LLC",
+  "repo": "qr-code-toolkit",
+  "topics": [
+   "completetech",
+   "qr-code",
+   "self-hosted",
+   "svg",
+   "typescript",
+   "yourls"
+  ],
+  "type": "web-app",
+  "visibility": "public"
+ },
+ "outputs": {
+  "banner.png": {
+   "bytes": 71562,
+   "chips": [
+    {
+     "box": [
+      520,
+      243.0,
+      120.4,
+      38
+     ],
+     "kind": "key",
+     "source": "cli",
+     "text": "QR Codes"
+    },
+    {
+     "box": [
+      652.4,
+      243.0,
+      128.3,
+      38
+     ],
+     "kind": "attr",
+     "source": "cli",
+     "text": "SVG + PNG"
+    },
+    {
+     "box": [
+      792.7,
+      243.0,
+      184.1,
+      38
+     ],
+     "kind": "attr",
+     "source": "cli",
+     "text": "Optional YOURLS"
+    }
+   ],
+   "fingerprint": "1b2d183c769b338902b21956dcdf248fd68faf0ac1763e346b28bf3cc1c639f2",
+   "icon_source": "brand-logo",
+   "px": [
+    1280,
+    360
+   ],
+   "repository_id": 1413647102,
+   "scale": 1,
+   "sha256": "627abb33f2f7d031cea6916e859f57196d2fed096f27ee9e02331d4a16fd2176"
+  },
+  "card.svg": {
+   "bytes": 22517,
+   "fingerprint": "1b2d183c769b338902b21956dcdf248fd68faf0ac1763e346b28bf3cc1c639f2",
+   "repository_id": 1413647102,
+   "sha256": "f242d0230b0c270a2527b01616288a9402b039a0207b7cd9b7547ade5421563d"
+  }
+ },
+ "schema": 1,
+ "skill_version": "1.0.0",
+ "standard": "ct-std-v1"
+}
