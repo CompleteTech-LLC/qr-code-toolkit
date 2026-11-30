@@ -11,6 +11,18 @@ const record = {
   designConfig: defaultDesignConfig, sizePx: 300, status: 'active', createdAt: '2026-01-01', updatedAt: '2026-01-01'
 };
 
+function setupEditor() {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.stubGlobal('URL', class extends URL {
+    static createObjectURL() { return 'blob:preview'; }
+  });
+  const container = document.createElement('div');
+  document.body.append(container);
+  return { container, root: createRoot(container) };
+}
+
+const flush = () => act(async () => {});
+
 afterEach(() => { vi.unstubAllGlobals(); document.body.innerHTML = ''; });
 
 it('loads a saved record for editing and patches it, then refreshes detail and audit history', async () => {
@@ -26,12 +38,7 @@ it('loads a saved record for editing and patches it, then refreshes detail and a
     return { ok: true, json: async () => ({ qr: current, auditEvents: [{ id: 'event', eventType: 'updated', actorId: 'system', createdAt: '2026-01-02', previous: null, next: current }] }) };
   });
   vi.stubGlobal('fetch', fetchMock);
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  URL.createObjectURL = vi.fn(() => 'blob:preview');
-  const container = document.createElement('div');
-  document.body.append(container);
-  const root = createRoot(container);
-  const flush = async () => { await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); }); };
+  const { container, root } = setupEditor();
   await act(async () => { root.render(React.createElement(App)); });
   await flush();
   const click = async (text: string) => {
@@ -66,16 +73,14 @@ it('ignores an obsolete detail response and keeps the edit target stable', async
     if (url === '/api/qr-codes/b') return delayedB;
     return { ok: true, json: async () => ({ qr: a, auditEvents: [] }) };
   });
-  vi.stubGlobal('fetch', fetchMock); vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  URL.createObjectURL = vi.fn(() => 'blob:preview');
-  const container = document.createElement('div'); document.body.append(container);
-  const root = createRoot(container);
-  const flush = async () => { await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); }); };
+  vi.stubGlobal('fetch', fetchMock);
+  const { container, root } = setupEditor();
   const click = async (text: string) => { const button = [...container.querySelectorAll('button')].find((item) => item.textContent?.includes(text)); expect(button).toBeTruthy(); await act(async () => { button!.click(); }); await flush(); };
   try {
     await act(async () => { root.render(React.createElement(App)); }); await flush();
     await click('Record B'); await click('Record A'); await click('Edit QR');
     await act(async () => { resolveB({ ok: true, json: async () => ({ qr: b, auditEvents: [] }) }); }); await flush();
+    expect(container.querySelector('.selected h3')?.textContent).toBe('Record A');
     expect(container.textContent).toContain('Editing Record A');
     await click('Update saved QR');
     expect(fetchMock.mock.calls.find(([, options]) => options?.method === 'PATCH')?.[0]).toBe('/api/qr-codes/a');
@@ -89,9 +94,7 @@ it('clears a recovered preview error without hiding a records authentication err
     if (previewFails) return { ok: false, json: async () => ({ error: 'Preview unavailable' }) };
     return { ok: true, blob: async () => new Blob(['svg']) };
   }));
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); URL.createObjectURL = vi.fn(() => 'blob:preview');
-  const container = document.createElement('div'); document.body.append(container); const root = createRoot(container);
-  const flush = async () => { await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); }); };
+  const { container, root } = setupEditor();
   try {
     await act(async () => { root.render(React.createElement(App)); }); await flush();
     expect(container.textContent).toContain('Preview unavailable'); expect(container.textContent).toContain('Admin token required');
@@ -114,10 +117,8 @@ it('invalidates a draft logo upload when entering edit mode', async () => {
     if (options?.method === 'PATCH') return { ok: true, json: async () => saved };
     return { ok: true, json: async () => ({ qr: saved, auditEvents: [] }) };
   });
-  vi.stubGlobal('fetch', fetchMock); vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  URL.createObjectURL = vi.fn(() => 'blob:preview');
-  const container = document.createElement('div'); document.body.append(container); const root = createRoot(container);
-  const flush = async () => { await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); }); };
+  vi.stubGlobal('fetch', fetchMock);
+  const { container, root } = setupEditor();
   const click = async (text: string) => { const button = [...container.querySelectorAll('button')].find((item) => item.textContent?.includes(text))!; await act(async () => { button.click(); }); await flush(); };
   try {
     await act(async () => { root.render(React.createElement(App)); }); await flush();
@@ -150,10 +151,8 @@ it('serializes saves across navigation and clears the saved keyword when creatin
     if (url === '/api/qr-codes') return { ok: true, json: async () => [saved] };
     return { ok: true, json: async () => ({ qr: saved, auditEvents: [] }) };
   });
-  vi.stubGlobal('fetch', fetchMock); vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  URL.createObjectURL = vi.fn(() => 'blob:preview');
-  const container = document.createElement('div'); document.body.append(container); const root = createRoot(container);
-  const flush = async () => { await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); }); };
+  vi.stubGlobal('fetch', fetchMock);
+  const { container, root } = setupEditor();
   const button = (text: string) => [...container.querySelectorAll('button')].find((item) => item.textContent?.includes(text))!;
   const click = async (text: string) => { await act(async () => { button(text).click(); }); await flush(); };
   try {
@@ -193,9 +192,7 @@ it('does not send a newer patch until the previous server mutation completes', a
     }
     return { ok: true, json: async () => ({ qr: server, auditEvents: [] }) };
   }));
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); URL.createObjectURL = vi.fn(() => 'blob:preview');
-  const container = document.createElement('div'); document.body.append(container); const root = createRoot(container);
-  const flush = async () => { await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); }); };
+  const { container, root } = setupEditor();
   const button = (text: string) => [...container.querySelectorAll('button')].find((item) => item.textContent?.includes(text))!;
   const click = async (text: string) => { await act(async () => { button(text).click(); }); await flush(); };
   const setName = async (value: string) => {
@@ -232,10 +229,8 @@ it('blocks creation while edit detail loads and keeps the displayed record align
     if (url === '/api/qr-codes/a' && ++detailCalls === 2) return editDetail;
     return { ok: true, json: async () => ({ qr: url.endsWith('/c') ? c : a, auditEvents: [] }) };
   });
-  vi.stubGlobal('fetch', fetchMock); vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  URL.createObjectURL = vi.fn(() => 'blob:preview');
-  const container = document.createElement('div'); document.body.append(container); const root = createRoot(container);
-  const flush = async () => { await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); }); };
+  vi.stubGlobal('fetch', fetchMock);
+  const { container, root } = setupEditor();
   const button = (text: string) => [...container.querySelectorAll('button')].find((item) => item.textContent?.includes(text))!;
   const click = async (text: string) => { await act(async () => { button(text).click(); }); await flush(); };
   try {
@@ -269,9 +264,7 @@ it('releases the edit loading guard on failure and ignores detail after navigati
     if (detailCalls === 3) return pending;
     return { ok: true, json: async () => ({ qr: record, auditEvents: [] }) };
   }));
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); URL.createObjectURL = vi.fn(() => 'blob:preview');
-  const container = document.createElement('div'); document.body.append(container); const root = createRoot(container);
-  const flush = async () => { await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); }); };
+  const { container, root } = setupEditor();
   const button = (text: string) => [...container.querySelectorAll('button')].find((item) => item.textContent?.includes(text))!;
   const click = async (text: string) => { await act(async () => { button(text).click(); }); await flush(); };
   try {
@@ -314,9 +307,7 @@ it.each(['a', 'b'])('refreshes a completed patch after navigation to %s without 
     }
     return { ok: true, json: async () => ({ qr: b, auditEvents: [] }) };
   }));
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); URL.createObjectURL = vi.fn(() => 'blob:preview');
-  const container = document.createElement('div'); document.body.append(container); const root = createRoot(container);
-  const flush = async () => { await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); }); };
+  const { container, root } = setupEditor();
   const click = async (text: string) => { const button = [...container.querySelectorAll('button')].find((item) => item.textContent?.includes(text))!; await act(async () => { button.click(); }); await flush(); };
   const setName = async (value: string) => { const input = container.querySelector('input[value="Record A"]') as HTMLInputElement; await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value); input.dispatchEvent(new Event('input', { bubbles: true })); }); };
   try {
@@ -344,9 +335,7 @@ it('ignores an older list response after a successful creation refresh', async (
     if (url === '/api/qr-codes') return ++lists === 1 ? oldList : { ok: true, json: async () => [record] };
     return { ok: true, json: async () => ({ qr: record, auditEvents: [] }) };
   }));
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); URL.createObjectURL = vi.fn(() => 'blob:preview');
-  const container = document.createElement('div'); document.body.append(container); const root = createRoot(container);
-  const flush = async () => { await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); }); };
+  const { container, root } = setupEditor();
   try {
     await act(async () => { root.render(React.createElement(App)); }); await flush();
     const save = [...container.querySelectorAll('button')].find((item) => item.textContent?.includes('Save new QR'))!;
@@ -367,9 +356,7 @@ it('reports a failed list refresh while still refreshing detail after a successf
     if (url === '/api/qr-codes') return saved ? { ok: false, status: 500 } : { ok: true, json: async () => [record] };
     return { ok: true, json: async () => ({ qr: saved ? updated : record, auditEvents: [] }) };
   }));
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); URL.createObjectURL = vi.fn(() => 'blob:preview');
-  const container = document.createElement('div'); document.body.append(container); const root = createRoot(container);
-  const flush = async () => { await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); }); };
+  const { container, root } = setupEditor();
   const click = async (text: string) => { const button = [...container.querySelectorAll('button')].find((item) => item.textContent?.includes(text))!; await act(async () => { button.click(); }); await flush(); };
   try {
     await act(async () => { root.render(React.createElement(App)); }); await flush();
@@ -389,9 +376,7 @@ it('clears discarded draft errors on successful edit initialization, but retains
     if (++detailCalls === 2) return { ok: false, json: async () => ({ error: 'Detail unavailable' }) };
     return { ok: true, json: async () => ({ qr: record, auditEvents: [] }) };
   }));
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  const container = document.createElement('div'); document.body.append(container); const root = createRoot(container);
-  const flush = async () => { await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); }); };
+  const { container, root } = setupEditor();
   const click = async (text: string) => { const button = [...container.querySelectorAll('button')].find((item) => item.textContent?.includes(text))!; await act(async () => { button.click(); }); await flush(); };
   try {
     await act(async () => { root.render(React.createElement(App)); }); await flush();
@@ -433,9 +418,7 @@ it('clears a failed patch when navigating to another edit while retaining a list
       : { ok: false, status: 401 };
     return { ok: true, json: async () => ({ qr: url.endsWith('/b') ? b : a, auditEvents: [] }) };
   }));
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); URL.createObjectURL = vi.fn(() => 'blob:preview');
-  const container = document.createElement('div'); document.body.append(container); const root = createRoot(container);
-  const flush = async () => { await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); }); };
+  const { container, root } = setupEditor();
   const click = async (text: string) => { const button = [...container.querySelectorAll('button')].find((item) => item.textContent?.includes(text))!; await act(async () => { button.click(); }); await flush(); };
   try {
     await act(async () => { root.render(React.createElement(App)); }); await flush();
@@ -465,9 +448,8 @@ it.each(['success', 'failure', 'navigation'])('does not edit the previous select
     if (url === '/api/qr-codes/b') return pending;
     return { ok: true, json: async () => ({ qr: a, auditEvents: [] }) };
   });
-  vi.stubGlobal('fetch', fetchMock); vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); URL.createObjectURL = vi.fn(() => 'blob:preview');
-  const container = document.createElement('div'); document.body.append(container); const root = createRoot(container);
-  const flush = async () => { await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); }); };
+  vi.stubGlobal('fetch', fetchMock);
+  const { container, root } = setupEditor();
   const button = (text: string) => [...container.querySelectorAll('button')].find((item) => item.textContent?.includes(text))!;
   const click = async (text: string) => { await act(async () => { button(text).click(); }); await flush(); };
   try {
@@ -499,9 +481,7 @@ it.each(['facebook', 'Remove logo', 'template'])('clears an upload error when re
     if (url === '/api/qr/upload-image') return { ok: false, json: async () => ({ error: 'Upload rejected' }) };
     return { ok: true, blob: async () => new Blob(['svg']) };
   }));
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); URL.createObjectURL = vi.fn(() => 'blob:preview');
-  const container = document.createElement('div'); document.body.append(container); const root = createRoot(container);
-  const flush = async () => { await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); }); };
+  const { container, root } = setupEditor();
   try {
     await act(async () => { root.render(React.createElement(App)); }); await flush();
     const input = container.querySelector('input[type=file]') as HTMLInputElement;
@@ -525,9 +505,7 @@ it('clears abandoned detail errors on content navigation while retaining list au
     if (url === '/api/qr-codes') return ++listCalls === 1 ? { ok: true, json: async () => [record] } : { ok: false, status: 401 };
     return { ok: false, json: async () => ({ error: 'Detail unavailable' }) };
   }));
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); URL.createObjectURL = vi.fn(() => 'blob:preview');
-  const container = document.createElement('div'); document.body.append(container); const root = createRoot(container);
-  const flush = async () => { await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); }); };
+  const { container, root } = setupEditor();
   const click = async (text: string) => { const button = [...container.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!; await act(async () => { button.click(); }); await flush(); };
   try {
     await act(async () => { root.render(React.createElement(App)); }); await flush();
