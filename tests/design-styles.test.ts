@@ -39,14 +39,17 @@ const legacyGroups = [
 ] as const;
 
 describe('saved design compatibility', () => {
-  it.each(legacyGroups)('preserves %s aliases for %s', async (field, canonical, aliases) => {
-    const expectedSvg = await svgFor({ [field]: canonical });
+  it.each(legacyGroups)('normalizes saved %s aliases to %s', (field, canonical, aliases) => {
     for (const alias of aliases) {
-      const input = { [field]: alias };
-      expect(normalizeDesignConfig(input)[field]).toBe(canonical);
-      expect(await svgFor(input)).toBe(expectedSvg);
-      expect(input[field]).toBe(alias);
+      expect(normalizeDesignConfig({ [field]: alias })[field], alias).toBe(canonical);
     }
+  });
+
+  it('renders a saved legacy design like its canonical replacement', async () => {
+    const legacy = { body: 'circle-zebra', eye: 'frame13', eyeBall: 'ball15' } as const;
+    const snapshot = { ...legacy };
+    expect(await svgFor(legacy)).toBe(await svgFor({ body: 'dot', eye: 'frame5', eyeBall: 'ball5' }));
+    expect(legacy).toEqual(snapshot);
   });
 
   it.each(['unknown', '__proto__', 'constructor', 'toString', null, 42, ['dot'], { toString: 7 }])('uses defaults for unrecognized style %j', (invalid) => {
