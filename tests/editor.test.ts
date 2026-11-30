@@ -80,6 +80,7 @@ it('ignores an obsolete detail response and keeps the edit target stable', async
     await act(async () => { root.render(React.createElement(App)); }); await flush();
     await click('Record B'); await click('Record A'); await click('Edit QR');
     await act(async () => { resolveB({ ok: true, json: async () => ({ qr: b, auditEvents: [] }) }); }); await flush();
+    expect(container.querySelector('.selected h3')?.textContent).toBe('Record A');
     expect(container.textContent).toContain('Editing Record A');
     await click('Update saved QR');
     expect(fetchMock.mock.calls.find(([, options]) => options?.method === 'PATCH')?.[0]).toBe('/api/qr-codes/a');
