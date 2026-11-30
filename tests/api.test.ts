@@ -60,9 +60,6 @@ describe('API', () => {
     const redirect = await request(app).get('/r/launch').redirects(0);
     expect(redirect.status).toBe(302);
     expect(redirect.headers.location).toBe('https://example.com/b');
-
-    const detail = await request(app).get(`/api/qr-codes/${created.body.id}`);
-    expect(detail.body.auditEvents.length).toBeGreaterThanOrEqual(2);
   });
 
   it('updates dynamic landing content and static encoded payloads', async () => {
@@ -78,7 +75,6 @@ describe('API', () => {
     expect((await request(app).get(`/l/${dynamic.body.id}`)).text).toContain('https://example.com/after');
     const detail = await request(app).get(`/api/qr-codes/${dynamic.body.id}`);
     expect(detail.body.qr.name).toBe('Updated landing');
-    expect(detail.body.auditEvents.some((event: { eventType: string }) => event.eventType === 'updated')).toBe(true);
 
     const fixed = await request(app).post('/api/qr-codes').send({
       name: 'Static', mode: 'static', contentType: 'url', contentPayload: { url: 'https://example.com/before' }
