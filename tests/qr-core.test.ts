@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultDesignConfig, templates } from '../src/qr/design';
-import { logoGallery } from '../src/qr/design';
+import { defaultDesignConfig, logoGallery, templates } from '../src/qr/design';
 import { getLogoIcon } from '../src/qr/logo-icons';
 import { buildPayload } from '../src/qr/payloads';
 import { renderQr } from '../src/qr/renderer';
@@ -67,16 +66,12 @@ describe('design and renderer', () => {
 describe('gradient on eyes', () => {
   const base = { ...defaultDesignConfig, gradientColor1: '#ff0000', gradientColor2: '#0000ff', eye1Color: '#123456', eyeBall1Color: '#abcdef' };
 
-  it('keeps eye colors when gradientOnEyes is off', async () => {
-    const svg = String((await renderQr({ data: 'https://example.com', size: 300, file: 'svg', config: { ...base, gradientOnEyes: false } })).body);
-    expect(svg).toContain('fill="#123456"');
-    expect(svg).toContain('fill="#abcdef"');
-  });
-
-  it('paints eye frames and balls with the body gradient when gradientOnEyes is on', async () => {
+  it('switches all eye frames and balls between solid colors and the body gradient', async () => {
     const render = async (gradientOnEyes: boolean) => String((await renderQr({ data: 'https://example.com', size: 300, file: 'svg', config: { ...base, gradientOnEyes } })).body);
     const off = await render(false);
     const on = await render(true);
+    expect(off).toContain('fill="#123456"');
+    expect(off).toContain('fill="#abcdef"');
     expect(on).not.toContain('fill="#123456"');
     expect(on).not.toContain('fill="#abcdef"');
     expect(on).toContain('gradientUnits="userSpaceOnUse"');
