@@ -68,13 +68,7 @@ In a second terminal, run `npm run dev:web`, then open **http://localhost:5173**
 2. For a dynamic code, set `APP_PUBLIC_URL` to the address scanners can reach. Save the code, scan it, then edit its destination and scan the original export again. See [local development](docs/local-development.md) for the network settings.
 3. Before publishing dynamic codes, [configure your deployment](docs/deployment.md) and back up the data and uploads. [The architecture guide](docs/architecture.md) explains how redirects and landing pages are stored.
 
-## Notes
-
-### Edit a saved QR code
-
-Select a saved QR code, then choose **Edit QR** to load its current content and design into the editor. Update the fields and choose **Update saved QR**; the record and its audit history refresh after saving. Select a content type or cancel editing to return to creating a new record.
-
-A dynamic QR keeps the same encoded link when its destination or landing content changes, so existing prints continue to work. A static QR encodes its content directly: changing that content requires a new print. Design changes also require a new print to appear on the printed code.
+## Deployment
 
 ### Build and run
 
@@ -100,6 +94,14 @@ Open **http://localhost:3000** to use the built application. Configure `.env` fo
 | `HTTPS_CERT_FILE` / `HTTPS_KEY_FILE` | Optional server TLS certificate and key |
 
 With `ADMIN_TOKEN` set, API clients must send `x-admin-token` on protected routes. The bundled UI does not have a token login screen; for remote browser use, put the application behind an authenticated reverse proxy. See the route guidance in [deployment](docs/deployment.md).
+
+## Notes
+
+### Edit a saved QR code
+
+Select a saved QR code, then choose **Edit QR** to load its current content and design into the editor. Update the fields and choose **Update saved QR**; the record and its audit history refresh after saving. Select a content type or cancel editing to return to creating a new record.
+
+A dynamic QR keeps the same encoded link when its destination or landing content changes, so existing prints continue to work. A static QR encodes its content directly: changing that content requires a new print. Design changes also require a new print to appear on the printed code.
 
 ### API example
 
